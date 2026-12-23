@@ -11,7 +11,7 @@ services:
       context: .
       dockerfile: Dockerfile.prod
     ports:
-      - "8003:8000"
+      - "127.0.0.1:8003:8000"
     volumes:
       # Bind mount so host Nginx can serve /static/ directly
       - ./staticfiles:/app/staticfiles
@@ -45,8 +45,9 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.prod
-    # Override the gunicorn CMD — just run the Celery worker
-    command: sh -c "celery -A chapbook.celery worker --loglevel=info"
+    # Override the gunicorn CMD — just run the Celery worker. One process: the default (one per CPU core)
+    # kept four idle children in the shared server's swap.
+    command: sh -c "celery -A chapbook.celery worker --loglevel=info --concurrency=1"
     env_file:
       - ./.envs/.production/.django
       - ./.envs/.production/.postgres
