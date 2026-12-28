@@ -160,6 +160,8 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 CORS_URLS_REGEX = r"^/api/.*$"
 CORS_ALLOW_CREDENTIALS = True
+# Lets the website say how long to wait after too many requests.
+CORS_EXPOSE_HEADERS = ["Retry-After"]
 
 AUTH_USER_MODEL = "users.User"
 
@@ -185,6 +187,22 @@ REST_FRAMEWORK = {
     "DEFAULT_FILTER_BACKENDS": [
         "django_filters.rest_framework.DjangoFilterBackend",
     ],
+    # Used by the views that name one of these as their throttle_scope.
+    "DEFAULT_THROTTLE_RATES": {
+        # Per visitor
+        "register": "10/hour",
+        "login": "60/hour",
+        "account_email": "10/hour",
+        # Per email address
+        "email_address": "5/hour",
+        # Per account
+        "article_create": "20/day",
+        "article_edit": "60/hour",
+        "response": "30/hour",
+        "follow": "30/hour",
+    },
+    # Nginx is the only proxy. Without this, a made-up X-Forwarded-For would dodge the limits.
+    "NUM_PROXIES": 1,
 }
 
 SIMPLE_JWT = {
@@ -199,7 +217,10 @@ SIMPLE_JWT = {
 
 FRONTEND_URL = env("FRONTEND_URL", default="http://localhost:3000")
 
+PASSWORD_RESET_TIMEOUT = 60 * 60
+
 REST_AUTH = {
+    "LOGIN_SERIALIZER": "core_apps.users.serializers.CustomLoginSerializer",
     "USE_JWT": True,
     "JWT_AUTH_COOKIE": "chapbook-access-token",
     "JWT_AUTH_REFRESH_COOKIE": "chapbook-refresh-token",
@@ -212,10 +233,10 @@ AUTHENTICATION_BACKENDS = [
     "django.contrib.auth.backends.ModelBackend",
 ]
 
+ACCOUNT_ADAPTER = "core_apps.users.adapter.AccountAdapter"
 ACCOUNT_AUTHENTICATION_METHOD = "email"
 ACCOUNT_EMAIL_REQUIRED = True
 ACCOUNT_EMAIL_VERIFICATION = "mandatory"
-ACCOUNT_CONFIRM_EMAIL_ON_GET = True
 ACCOUNT_EMAIL_CONFIRMATION_EXPIRE_DAYS = 1
 ACCOUNT_USER_MODEL_USERNAME_FIELD = None
 ACCOUNT_USERNAME_REQUIRED = False

@@ -7,7 +7,15 @@ from rest_framework import permissions
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
 
-from core_apps.users.views import CustomUserDetailsView, PasswordResetConfirmView
+from core_apps.users.views import (
+    ConfirmEmailView,
+    CustomUserDetailsView,
+    LimitedLoginView,
+    LimitedPasswordResetView,
+    LimitedRegisterView,
+    PasswordResetConfirmView,
+    ResendConfirmationView,
+)
 
 
 @api_view(["GET"])
@@ -56,6 +64,12 @@ urlpatterns = [
     path(settings.ADMIN_URL, admin.site.urls),
     path("api/v1/auth/user/", CustomUserDetailsView.as_view(), name="user_details"),
     path("api/v1/auth/password/reset/confirm/", PasswordResetConfirmView.as_view(), name="password_reset_confirm_custom"),
+    # These replace the library's versions below, to add limits.
+    path("api/v1/auth/login/", LimitedLoginView.as_view()),
+    path("api/v1/auth/password/reset/", LimitedPasswordResetView.as_view()),
+    path("api/v1/auth/registration/", LimitedRegisterView.as_view()),
+    path("api/v1/auth/registration/verify-email/", ConfirmEmailView.as_view()),
+    path("api/v1/auth/registration/resend-email/", ResendConfirmationView.as_view()),
     path("api/v1/auth/", include("dj_rest_auth.urls")),
     path("api/v1/auth/registration/", include("dj_rest_auth.registration.urls")),
 

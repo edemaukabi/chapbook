@@ -1,5 +1,12 @@
 import logging
 
+from allauth.account.utils import send_email_confirmation
+from dj_rest_auth.registration.views import (
+    RegisterView,
+    ResendEmailVerificationView,
+    VerifyEmailView,
+)
+from dj_rest_auth.views import LoginView, PasswordResetView
 from django.contrib.auth import get_user_model
 from django.contrib.auth.tokens import default_token_generator
 from django.utils.encoding import force_str
@@ -10,11 +17,50 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from core_apps.common.throttling import EmailAddressThrottle, WriteScopedThrottle
+
 from .serializers import UserSerializer
 
 logger = logging.getLogger(__name__)
 
 User = get_user_model()
+
+
+class LimitedRegisterView(RegisterView):
+    throttle_classes = [WriteScopedThrottle]
+    throttle_scope = "register"
+
+
+class LimitedLoginView(LoginView):
+    throttle_classes = [WriteScopedThrottle]
+    throttle_scope = "login"
+
+
+class LimitedPasswordResetView(PasswordResetView):
+    throttle_classes = [WriteScopedThrottle, EmailAddressThrottle]
+    throttle_scope = "account_email"
+
+
+class ConfirmEmailView(VerifyEmailView):
+    throttle_classes = [WriteScopedThrottle]
+    throttle_scope = "login"
+
+
+class ResendConfirmationView(ResendEmailVerificationView):
+    throttle_classes = [WriteScopedThrottle, EmailAddressThrottle]
+    throttle_scope = "account_email"
+
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = User.objects.filter(
+            email__iexact=serializer.validated_data["email"], is_active=True
+        ).first()
+        if user:
+            # Does nothing for a confirmed address, or within 3 minutes of the last email.
+            send_email_confirmation(request._request, user)
+        # The same answer either way, so this can't be used to find out who has an account.
+        return Response({"detail": "ok"})
 
 
 class CustomUserDetailsView(RetrieveUpdateAPIView):

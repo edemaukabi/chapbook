@@ -8,18 +8,25 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from core_apps.common.throttling import WriteScopedThrottle
+
 from .exceptions import CantFollowYourself
 from .models import Profile
 from .pagination import ProfilePagination
 from .renderers import ProfileJSONRenderer, ProfilesJSONRenderer
-from .serializers import FollowingSerializer, ProfileSerializer, UpdateProfileSerializer
+from .serializers import (
+    FollowingSerializer,
+    ProfileSerializer,
+    PublicProfileSerializer,
+    UpdateProfileSerializer,
+)
 
 User = get_user_model()
 
 
 class ProfileListAPIView(generics.ListAPIView):
-    queryset = Profile.objects.all()
-    serializer_class = ProfileSerializer
+    queryset = Profile.objects.select_related("user")
+    serializer_class = PublicProfileSerializer
     pagination_class = ProfilePagination
     renderer_classes = [ProfilesJSONRenderer]
     permission_classes = [AllowAny]
@@ -83,7 +90,7 @@ class FollowingListView(APIView):
         try:
             profile = request.user.profile
             following_profiles = profile.following.all()
-            serializer = ProfileSerializer(following_profiles, many=True)
+            serializer = PublicProfileSerializer(following_profiles, many=True)
             return Response(
                 {
                     "status_code": status.HTTP_200_OK,
@@ -97,6 +104,10 @@ class FollowingListView(APIView):
 
 
 class FollowAPIView(APIView):
+    # Each follow sends an email.
+    throttle_classes = [WriteScopedThrottle]
+    throttle_scope = "follow"
+
     def post(self, request, user_id, format=None):
         try:
             follower = Profile.objects.get(user=self.request.user)

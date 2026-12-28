@@ -8,6 +8,8 @@ from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from core_apps.common.throttling import WriteScopedThrottle
+
 from .filters import ArticleFilter
 from .models import Article, ArticleView, Clap
 from .pagination import ArticlePagination
@@ -30,6 +32,8 @@ class ArticleListCreateView(generics.ListCreateAPIView):
     filterset_class = ArticleFilter
     ordering_fields = ["created_at", "updated_at"]
     renderer_classes = [ArticlesJSONRenderer]
+    throttle_classes = [WriteScopedThrottle]
+    throttle_scope = "article_create"
 
     def perform_create(self, serializer):
         article = serializer.save(author=self.request.user)
@@ -43,6 +47,8 @@ class ArticleRetrieveUpdateDestroyView(generics.RetrieveUpdateDestroyAPIView):
     permission_classes = [permissions.IsAuthenticatedOrReadOnly, IsOwnerOrReadOnly]
     lookup_field = "id"
     renderer_classes = [ArticleJSONRenderer]
+    throttle_classes = [WriteScopedThrottle]
+    throttle_scope = "article_edit"
     parser_classes = [MultiPartParser, FormParser, JSONParser]
 
     def retrieve(self, request, *args, **kwargs):

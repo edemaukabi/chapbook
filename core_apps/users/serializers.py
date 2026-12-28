@@ -1,20 +1,17 @@
 from allauth.account.adapter import get_adapter
 from allauth.account.utils import setup_user_email
 from dj_rest_auth.registration.serializers import RegisterSerializer
-from dj_rest_auth.serializers import PasswordResetSerializer
+from dj_rest_auth.serializers import LoginSerializer, PasswordResetSerializer
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.tokens import default_token_generator
-from django.core.mail import EmailMultiAlternatives
 from django.utils.encoding import force_bytes
-from django.utils.html import strip_tags
 from django.utils.http import urlsafe_base64_encode
 from django_countries.serializer_fields import CountryField
-import logging
-
-logger = logging.getLogger(__name__)
 from phonenumber_field.serializerfields import PhoneNumberField
 from rest_framework import serializers
+
+from .emails import send_account_email
 
 User = get_user_model()
 
@@ -27,39 +24,30 @@ class CustomPasswordResetSerializer(PasswordResetSerializer):
         for user in active_users:
             uid = urlsafe_base64_encode(force_bytes(user.pk))
             token = default_token_generator.make_token(user)
-            reset_url = f"{settings.FRONTEND_URL}/reset-password/{uid}/{token}"
-
-            html_body = f"""<!DOCTYPE html>
-<html><body style="margin:0;padding:0;background:#0d1117;font-family:Arial,sans-serif;">
-  <div style="max-width:520px;margin:40px auto;background:#161b22;border:1px solid #30363d;border-radius:12px;padding:40px;">
-    <h2 style="color:#e6edf3;margin:0 0 8px;">Reset your Chapbook password</h2>
-    <p style="color:#8b949e;margin:0 0 28px;line-height:1.6;">
-      Click the button below to choose a new password. This link expires in 1 hour.
-    </p>
-    <a href="{reset_url}" style="display:inline-block;background:linear-gradient(135deg,#6e40c9,#8b5cf6);color:#fff;padding:14px 28px;border-radius:8px;text-decoration:none;font-weight:700;font-size:0.95rem;">
-      Reset password
-    </a>
-    <p style="margin-top:28px;color:#484f58;font-size:0.85rem;line-height:1.6;">
-      If you didn't request this, you can safely ignore this email.
-    </p>
-    <hr style="border:none;border-top:1px solid #21262d;margin:28px 0 16px;">
-    <p style="color:#484f58;font-size:0.8rem;text-align:center;margin:0;">Chapbook — where stories live</p>
-  </div>
-</body></html>"""
-            plain = strip_tags(html_body)
-            msg = EmailMultiAlternatives(
+            send_account_email(
+                to=user.email,
                 subject="Reset your Chapbook password",
-                body=plain,
-                from_email=f"Chapbook <{settings.DEFAULT_FROM_EMAIL}>",
-                to=[email],
+                message="Use the button below to choose a new password. "
+                "The link works for 1 hour.",
+                button="Reset password",
+                url=f"{settings.FRONTEND_URL}/reset-password/{uid}/{token}",
+                footer="If you didn't request this, you can ignore this email.",
             )
-            msg.attach_alternative(html_body, "text/html")
-            try:
-                msg.send()
-                logger.info(f"Password reset email sent to: {email}")
-            except Exception as e:
-                logger.error(f"Failed to send password reset email to {email}: {e}")
 
+
+class CustomLoginSerializer(LoginSerializer):
+    @staticmethod
+    def validate_email_verification_status(user):
+        try:
+            LoginSerializer.validate_email_verification_status(user)
+        except serializers.ValidationError:
+            # The code lets the website offer to send the email again.
+            raise serializers.ValidationError(
+                {
+                    "code": "email_not_confirmed",
+                    "detail": "Confirm your email address before you log in.",
+                }
+            )
 
 
 class UserSerializer(serializers.ModelSerializer):
@@ -83,6 +71,8 @@ class UserSerializer(serializers.ModelSerializer):
             "country",
             "city",
         ]
+        # A new address would need confirming, so it can't be changed here.
+        read_only_fields = ["email"]
 
     def to_representation(self, instance):
         representation = super(UserSerializer, self).to_representation(instance)
@@ -116,9 +106,4 @@ class CustomRegisterSerializer(RegisterSerializer):
         user.save()
 
         setup_user_email(request, user, [])
-        user.email = self.cleaned_data.get("email")
-        user.password = self.cleaned_data.get("password1")
-        user.first_name = self.cleaned_data.get("first_name")
-        user.last_name = self.cleaned_data.get("last_name")
-
         return user
