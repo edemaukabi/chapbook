@@ -27,10 +27,10 @@ class Profile(TimeStampedModel):
 
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="profile")
     phone_number = PhoneNumberField(
-        verbose_name=_("phone number"), max_length=30, default="+2348031234567"
+        verbose_name=_("phone number"), max_length=30, blank=True
     )
     about_me = models.TextField(
-        verbose_name=_("about me"), default="say something about yourself"
+        verbose_name=_("about me"), blank=True
     )
     gender = models.CharField(
         verbose_name=_("gender"),
@@ -39,17 +39,15 @@ class Profile(TimeStampedModel):
         max_length=20,
     )
     country = CountryField(
-        verbose_name=_("country"), default="NG", blank=False, null=False
+        verbose_name=_("country"), blank=True
     )
     city = models.CharField(
         verbose_name=_("city"),
         max_length=180,
-        default="Lagos",
-        blank=False,
-        null=False,
+        blank=True,
     )
     profile_photo = models.ImageField(
-        verbose_name=_("profile photo"), default="/profile_default.png"
+        verbose_name=_("profile photo"), blank=True
     )
     twitter_handle = models.CharField(
         verbose_name=_("twitter handle"), max_length=20, blank=True

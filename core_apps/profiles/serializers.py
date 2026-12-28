@@ -51,7 +51,7 @@ class ProfileSerializer(PublicProfileSerializer):
 
 
 class UpdateProfileSerializer(serializers.ModelSerializer):
-    country = CountryField(name_only=True)
+    country = CountryField(name_only=True, allow_blank=True)
 
     class Meta:
         model = Profile

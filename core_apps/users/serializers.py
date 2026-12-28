@@ -53,7 +53,7 @@ class CustomLoginSerializer(LoginSerializer):
 class UserSerializer(serializers.ModelSerializer):
     gender = serializers.CharField(source="profile.gender")
     phone_number = PhoneNumberField(source="profile.phone_number")
-    profile_photo = serializers.ReadOnlyField(source="profile.profile_photo.url")
+    profile_photo = serializers.SerializerMethodField()
     country = CountryField(source="profile.country")
     city = serializers.CharField(source="profile.city")
 
@@ -73,6 +73,10 @@ class UserSerializer(serializers.ModelSerializer):
         ]
         # A new address would need confirming, so it can't be changed here.
         read_only_fields = ["email"]
+
+    def get_profile_photo(self, obj):
+        photo = getattr(getattr(obj, "profile", None), "profile_photo", None)
+        return photo.url if photo else None
 
     def to_representation(self, instance):
         representation = super(UserSerializer, self).to_representation(instance)
