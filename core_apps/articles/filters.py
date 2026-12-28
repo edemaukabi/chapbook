@@ -1,6 +1,6 @@
 import django_filters as filters
 from django.contrib.postgres.search import SearchQuery, SearchRank, SearchVector
-from django.db.models import Q
+from django.db.models import F, Q
 
 from core_apps.articles.models import Article
 
@@ -41,7 +41,7 @@ class ArticleFilter(filters.FilterSet):
         return (
             queryset.annotate(document=SEARCH_DOCUMENT)
             .filter(Q(document=query) | Q(title__icontains=value) | Q(pk__in=tagged))
-            .annotate(search_rank=SearchRank("document", query))
+            .annotate(search_rank=SearchRank(F("document"), query))
             .order_by("-search_rank", "-created_at")
         )
 
