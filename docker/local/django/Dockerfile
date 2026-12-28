@@ -1,4 +1,4 @@
-ARG PYTHON_VERSION=3.11.2-bullseye
+ARG PYTHON_VERSION=3.11-slim-bookworm
 
 FROM python:${PYTHON_VERSION} as python
 
