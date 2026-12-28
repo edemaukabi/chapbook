@@ -31,7 +31,7 @@ class Article(TimeStampedModel):
     description = models.CharField(verbose_name=_("description"), max_length=255)
     body = models.TextField(verbose_name=_("article content"))
     banner_image = models.ImageField(
-        verbose_name=_("banner image"), default="/profile_default.png"
+        verbose_name=_("banner image"), blank=True
     )
     tags = TaggableManager()
 
