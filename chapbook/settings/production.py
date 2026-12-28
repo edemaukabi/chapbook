@@ -41,7 +41,8 @@ CLOUDINARY_STORAGE = {
 DEFAULT_FILE_STORAGE = "cloudinary_storage.storage.MediaCloudinaryStorage"
 INSTALLED_APPS += ["cloudinary_storage", "cloudinary"]
 
-EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+# The Celery worker sends the email, so a request never waits for SMTP.
+EMAIL_BACKEND = "djcelery_email.backends.CeleryEmailBackend"
 EMAIL_HOST = env("EMAIL_HOST", default="smtp.gmail.com")
 EMAIL_PORT = env.int("EMAIL_PORT", default=587)
 EMAIL_HOST_USER = env("EMAIL_HOST_USER")
@@ -60,12 +61,6 @@ CELERY_RESULT_BACKEND = CELERY_BROKER_URL
 
 # CORS — add frontend origin when ready
 CORS_ALLOWED_ORIGINS = env.list("CORS_ALLOWED_ORIGINS", default=[])
-
-# Disable django-elasticsearch-dsl's auto-registered post_save/post_delete
-# signals — Bonsai uses OpenSearch which fails the ES product check, causing
-# every article save to 500. Our own guarded signal in search/signals.py
-# handles indexing safely with try/except.
-ELASTICSEARCH_DSL_AUTOSYNC = False
 
 # JWT cookies — SameSite=None required for cross-origin cookie auth (frontend on different domain).
 # Secure=True is required whenever SameSite=None is used (browser enforces this).

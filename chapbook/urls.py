@@ -27,7 +27,7 @@ def api_root(request):
             "bookmarks": f"{base}bookmarks/",
             "ratings": f"{base}ratings/",
             "responses": f"{base}responses/",
-            "search": f"{base}elastic/search/",
+            "search": f"{base}articles/?search=",
         },
         "built_by": "Edema Ukabi",
         "portfolio": "https://edemaukabi.dev",
@@ -64,7 +64,6 @@ urlpatterns = [
     path("api/v1/ratings/", include("core_apps.ratings.urls")),
     path("api/v1/bookmarks/", include("core_apps.bookmarks.urls")),
     path("api/v1/responses/", include("core_apps.responses.urls")),
-    path("api/v1/elastic/", include("core_apps.search.urls")),
 ]
 
 admin.site.site_header = "Chapbook Admin"

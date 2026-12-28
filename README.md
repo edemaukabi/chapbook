@@ -13,7 +13,7 @@ Built with Django REST Framework, fully containerised with Docker.
 - **Engagement** — Claps, ratings (1–5), and threaded comments/responses
 - **Social** — Follow/unfollow authors, view follower/following lists
 - **Bookmarks** — Save articles for later
-- **Search** — Full-text search via Elasticsearch (Bonsai.io in production)
+- **Search** — Full-text search in PostgreSQL, ranked by relevance
 - **Reading time** — Auto-calculated estimated reading time per article
 - **Admin** — Customised Django admin at `/supersecret/`
 - **API docs** — Interactive ReDoc documentation at `/redoc/`
@@ -27,7 +27,7 @@ Built with Django REST Framework, fully containerised with Docker.
 | Backend | Django 4.1.7 + Django REST Framework 3.14.0 |
 | Database | PostgreSQL 15 |
 | Cache / Broker | Redis 7 |
-| Search | Elasticsearch 7.17.9 (local) / Bonsai.io (production) |
+| Search | PostgreSQL full-text search |
 | Async tasks | Celery 5.2.7 |
 | Task monitoring | Flower |
 | Media storage | Cloudinary (production) |
@@ -69,7 +69,6 @@ make down        # stop services
 | http://localhost:8080/supersecret/ | Django admin |
 | http://localhost:8025 | MailHog (captured emails) |
 | http://localhost:5555 | Flower (Celery monitoring) |
-| http://localhost:9200 | Elasticsearch |
 
 ### Useful commands
 
@@ -77,7 +76,6 @@ make down        # stop services
 make migrate            # run migrations
 make makemigrations     # create new migrations
 make show-logs-api      # stream Django logs
-make elastic-rebuild    # rebuild Elasticsearch index
 make test-cov           # run tests with coverage
 make black              # format code
 make flake8             # lint
@@ -124,7 +122,7 @@ All endpoints under `/api/v1/`.
 | GET/POST | `/ratings/` | Auth | Rate an article |
 | GET/POST | `/bookmarks/` | Auth | Bookmark an article |
 | GET/POST | `/responses/` | Auth | Comment on an article |
-| GET | `/elastic/search/?search=query` | Public | Full-text search |
+| GET | `/articles/?search=query` | Public | Full-text search |
 
 ---
 
@@ -133,7 +131,6 @@ All endpoints under `/api/v1/`.
 ### Prerequisites
 
 - [Railway](https://railway.app) account
-- [Bonsai.io](https://bonsai.io) account (free Elasticsearch)
 - [Cloudinary](https://cloudinary.com) account (free media storage)
 
 ### Steps
@@ -159,7 +156,6 @@ All endpoints under `/api/v1/`.
 | `CLOUDINARY_CLOUD_NAME` | From Cloudinary dashboard |
 | `CLOUDINARY_API_KEY` | From Cloudinary dashboard |
 | `CLOUDINARY_API_SECRET` | From Cloudinary dashboard |
-| `ELASTICSEARCH_URL` | From Bonsai.io dashboard |
 | `DATABASE_URL` | Auto-injected by Railway PostgreSQL |
 | `REDIS_URL` | Auto-injected by Railway Redis |
 
@@ -176,7 +172,7 @@ python -c "import secrets; print(secrets.token_urlsafe(50))"
 [ ] POST /api/v1/auth/login/               → JWT cookies returned
 [ ] GET  /api/v1/articles/                 → 200 OK
 [ ] POST /api/v1/articles/ (with banner)   → tests Cloudinary
-[ ] GET  /api/v1/elastic/search/?search=x  → tests Bonsai
+[ ] GET  /api/v1/articles/?search=x        → tests search
 [ ] GET  /supersecret/                     → admin loads
 ```
 
@@ -203,8 +199,7 @@ src/
 │   ├── articles/           # Article CRUD, claps, views
 │   ├── ratings/            # Article ratings
 │   ├── bookmarks/          # Bookmarks
-│   ├── responses/          # Comments/responses
-│   └── search/             # Elasticsearch integration
+│   └── responses/          # Comments/responses
 ├── docker/local/           # Local Docker config
 ├── requirements/
 │   ├── base.txt
