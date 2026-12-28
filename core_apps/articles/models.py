@@ -6,6 +6,7 @@ from taggit.managers import TaggableManager
 
 from core_apps.common.models import TimeStampedModel
 
+from .html import clean_article_html
 from .read_time_engine import ArticleReadTimeEngine
 
 User = get_user_model()
@@ -38,6 +39,11 @@ class Article(TimeStampedModel):
 
     def __str__(self):
         return f"{self.author.first_name}'s article"
+
+    def save(self, *args, **kwargs):
+        # Here rather than only in the API, so articles edited in the admin are covered too.
+        self.body = clean_article_html(self.body)
+        super().save(*args, **kwargs)
 
     @property
     def estimated_reading_time(self):

@@ -2,6 +2,8 @@ from rest_framework import generics, permissions
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.generics import get_object_or_404
 
+from core_apps.common.throttling import WriteScopedThrottle
+
 from .models import Article, Response
 from .serializers import ResponseSerializer
 
@@ -9,6 +11,8 @@ from .serializers import ResponseSerializer
 class ResponseListCreateView(generics.ListCreateAPIView):
     queryset = Response.objects.all()
     permission_classes = [permissions.IsAuthenticatedOrReadOnly]
+    throttle_classes = [WriteScopedThrottle]
+    throttle_scope = "response"
     serializer_class = ResponseSerializer
 
     def get_queryset(self):

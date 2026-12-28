@@ -4,10 +4,11 @@ from rest_framework import serializers
 from .models import Profile
 
 
-class ProfileSerializer(serializers.ModelSerializer):
+class PublicProfileSerializer(serializers.ModelSerializer):
+    """What anyone can see. Contact details belong in ProfileSerializer."""
+
     first_name = serializers.CharField(source="user.first_name")
     last_name = serializers.CharField(source="user.last_name")
-    email = serializers.EmailField(source="user.email")
     full_name = serializers.SerializerMethodField()
     profile_photo = serializers.SerializerMethodField()
     country = CountryField(name_only=True)
@@ -19,10 +20,7 @@ class ProfileSerializer(serializers.ModelSerializer):
             "first_name",
             "last_name",
             "full_name",
-            "email",
             "profile_photo",
-            "phone_number",
-            "gender",
             "country",
             "city",
             "twitter_handle",
@@ -37,6 +35,19 @@ class ProfileSerializer(serializers.ModelSerializer):
             return obj.profile_photo.url if obj.profile_photo else None
         except Exception:
             return None
+
+
+class ProfileSerializer(PublicProfileSerializer):
+    """A person's own profile, including their private details."""
+
+    email = serializers.EmailField(source="user.email")
+
+    class Meta(PublicProfileSerializer.Meta):
+        fields = PublicProfileSerializer.Meta.fields + [
+            "email",
+            "phone_number",
+            "gender",
+        ]
 
 
 class UpdateProfileSerializer(serializers.ModelSerializer):

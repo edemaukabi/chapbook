@@ -52,12 +52,21 @@ DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="edemacode@gmail.com")
 DOMAIN = env("DOMAIN")
 SITE_NAME = "Chapbook"
 
-# Allow login without email verification until real SMTP is wired up
-ACCOUNT_EMAIL_VERIFICATION = "optional"
-
 # Redis from Railway plugin (injected as REDIS_URL)
 CELERY_BROKER_URL = env("REDIS_URL")
 CELERY_RESULT_BACKEND = CELERY_BROKER_URL
+
+# Shared by both gunicorn workers, so the request limits count every request.
+CACHES = {
+    "default": {
+        "BACKEND": "django_redis.cache.RedisCache",
+        "LOCATION": CELERY_BROKER_URL,
+        "KEY_PREFIX": "chapbook",
+        # If Redis is down, the site keeps working without limits.
+        "OPTIONS": {"IGNORE_EXCEPTIONS": True},
+    }
+}
+DJANGO_REDIS_LOG_IGNORED_EXCEPTIONS = True
 
 # CORS — add frontend origin when ready
 CORS_ALLOWED_ORIGINS = env.list("CORS_ALLOWED_ORIGINS", default=[])

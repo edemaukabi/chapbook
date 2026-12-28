@@ -2,10 +2,11 @@ import json as _json
 
 from rest_framework import serializers
 
+from core_apps.articles.html import clean_article_html, has_text
 from core_apps.articles.models import Article, ArticleView, Clap
 from core_apps.bookmarks.models import Bookmark
 from core_apps.bookmarks.serializers import BookmarkSerializer
-from core_apps.profiles.serializers import ProfileSerializer
+from core_apps.profiles.serializers import PublicProfileSerializer
 
 
 class TagListField(serializers.Field):
@@ -35,7 +36,7 @@ class TagListField(serializers.Field):
 
 
 class ArticleSerializer(serializers.ModelSerializer):
-    author_info = ProfileSerializer(source="author.profile", read_only=True)
+    author_info = PublicProfileSerializer(source="author.profile", read_only=True)
     estimated_reading_time = serializers.ReadOnlyField()
     tags = TagListField()
     views = serializers.SerializerMethodField()
@@ -49,6 +50,12 @@ class ArticleSerializer(serializers.ModelSerializer):
     # write_only so super().to_representation() skips it entirely —
     # we add the URL ourselves below with a safe try/except
     banner_image = serializers.ImageField(required=False, allow_null=True, write_only=True)
+
+    def validate_body(self, value):
+        value = clean_article_html(value)
+        if not has_text(value):
+            raise serializers.ValidationError("Article body is required.")
+        return value
 
     def get_average_rating(self, obj):
         return obj.average_rating()
