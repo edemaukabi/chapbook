@@ -24,8 +24,9 @@ def articles(db):
         )
         article.tags.add(*tags)
 
-    make(ben, "Notes from a kitchen", "<p>I was baking after a talk on Django.</p>", "food")
     make(ada, "Django for beginners", "<p>Models and views.</p>", "python", "web")
+    # Newer than the article above, so only ranking can put that one first.
+    make(ben, "Notes from a kitchen", "<p>I was baking after a talk on Django.</p>", "food")
     make(ada, "Growing tomatoes", "<p>Water them daily.</p>", "garden")
 
 
@@ -62,7 +63,7 @@ def test_search(articles, text, expected):
 
 def test_search_works_with_other_filters(articles):
     assert search("django", tags="food") == ["Notes from a kitchen"]
-    assert search("django", ordering="created_at")[0] == "Notes from a kitchen"
+    assert search("django", ordering="-created_at")[0] == "Notes from a kitchen"
 
 
 def test_blank_search_lists_everything(articles):
